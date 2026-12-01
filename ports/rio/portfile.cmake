@@ -2,7 +2,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO KVadym-del/RIO
     REF "v${VERSION}"
-    SHA512 0
+    SHA512 71978478dc71a4f554fd519d279724ec28f46890af855aff125d3f3cb6097beefa2cf6461f89a1b2b1f2e4de5d2dc0ce3ad021d36fc0fb43d0c94cef1804b03d
     HEAD_REF main
 )
 
