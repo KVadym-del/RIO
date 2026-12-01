@@ -1,6 +1,6 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
-    REPO OWNER/RIO
+    REPO KVadym-del/RIO
     REF "v${VERSION}"
     SHA512 0
     HEAD_REF main
