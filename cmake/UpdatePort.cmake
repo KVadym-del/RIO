@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.21)
+
+if(NOT VERSION OR NOT REPO)
+  message(FATAL_ERROR "usage: cmake -DVERSION=<x.y.z> -DREPO=<owner/name> [-DSHA512=<hash>] -P UpdatePort.cmake")
+endif()
+
+function(write_lf path content)
+  file(CONFIGURE OUTPUT "${path}" CONTENT "${content}" @ONLY NEWLINE_STYLE UNIX)
+endfunction()
+
+get_filename_component(RIO_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(PORT_DIR "${RIO_ROOT}/ports/rio")
+
+if(NOT SHA512)
+  set(url "https://github.com/${REPO}/archive/v${VERSION}.tar.gz")
+  set(archive "${CMAKE_CURRENT_BINARY_DIR}/rio-v${VERSION}.tar.gz")
+  message(STATUS "Downloading ${url}")
+  file(DOWNLOAD "${url}" "${archive}" STATUS status)
+  list(GET status 0 code)
+  if(NOT code EQUAL 0)
+    message(FATAL_ERROR "download failed: ${status}")
+  endif()
+  file(SHA512 "${archive}" SHA512)
+  file(REMOVE "${archive}")
+endif()
+
+file(READ "${PORT_DIR}/portfile.cmake" portfile)
+string(REPLACE "\r" "" portfile "${portfile}")
+string(REGEX REPLACE "\n([ \t]+)REPO [^\n]+" "\n\\1REPO ${REPO}" portfile "${portfile}")
+string(REGEX REPLACE "\n([ \t]+)SHA512 [^\n]+" "\n\\1SHA512 ${SHA512}" portfile "${portfile}")
+write_lf("${PORT_DIR}/portfile.cmake" "${portfile}")
+
+file(READ "${PORT_DIR}/vcpkg.json" manifest)
+string(REPLACE "\r" "" manifest "${manifest}")
+string(REGEX MATCH "\"version\": \"([^\"]*)\"" _ "${manifest}")
+set(previous "${CMAKE_MATCH_1}")
+string(REGEX REPLACE "\"version\": \"[^\"]*\"" "\"version\": \"${VERSION}\"" manifest "${manifest}")
+if(NOT previous STREQUAL VERSION)
+  string(REGEX REPLACE ",\n  \"port-version\": [0-9]+" "" manifest "${manifest}")
+endif()
+write_lf("${PORT_DIR}/vcpkg.json" "${manifest}")
+
+message(STATUS "ports/rio -> ${REPO} v${VERSION}, SHA512 ${SHA512}")

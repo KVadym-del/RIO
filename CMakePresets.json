@@ -1,0 +1,98 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "installDir": "${sourceDir}/out/install/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "windows",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "clang-cl"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "linux",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "VCPKG_TARGET_TRIPLET": "x64-linux"
+      },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "full-static",
+      "hidden": true,
+      "cacheVariables": {
+        "RIO_BUILD_STATIC": "ON",
+        "RIO_BUILD_SHARED": "OFF",
+        "RIO_STATIC_RUNTIME": "ON",
+        "RIO_LIBURING_STATIC": "ON"
+      }
+    },
+    {
+      "name": "shared",
+      "hidden": true,
+      "cacheVariables": {
+        "RIO_BUILD_STATIC": "OFF",
+        "RIO_BUILD_SHARED": "ON",
+        "RIO_STATIC_RUNTIME": "OFF"
+      }
+    },
+    {
+      "name": "shared-portable",
+      "hidden": true,
+      "cacheVariables": {
+        "RIO_BUILD_STATIC": "OFF",
+        "RIO_BUILD_SHARED": "ON",
+        "RIO_STATIC_RUNTIME": "ON"
+      }
+    },
+    {
+      "name": "all",
+      "hidden": true,
+      "cacheVariables": {
+        "RIO_BUILD_STATIC": "ON",
+        "RIO_BUILD_SHARED": "ON"
+      }
+    },
+
+    { "name": "windows-static",          "displayName": "Windows · full static (rio_static.lib, /MT)",                  "inherits": [ "full-static", "windows" ], "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" } },
+    { "name": "windows-shared",          "displayName": "Windows · shared (rio.dll, /MD)",                              "inherits": [ "shared", "windows" ], "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static-md" } },
+    { "name": "windows-shared-portable", "displayName": "Windows · shared, runtime linked in (self-contained rio.dll)", "inherits": [ "shared-portable", "windows" ], "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" } },
+    { "name": "windows-all",             "displayName": "Windows · static + shared",                                    "inherits": [ "all", "windows" ], "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static-md" } },
+
+    { "name": "linux-static",            "displayName": "Linux · full static (librio.a)",                                 "inherits": [ "full-static", "linux" ] },
+    { "name": "linux-shared",            "displayName": "Linux · shared (librio.so)",                                     "inherits": [ "shared", "linux" ] },
+    { "name": "linux-shared-portable",   "displayName": "Linux · shared, libstdc++ linked in (self-contained librio.so)", "inherits": [ "shared-portable", "linux" ] },
+    { "name": "linux-all",               "displayName": "Linux · static + shared",                                        "inherits": [ "all", "linux" ] }
+  ],
+  "buildPresets": [
+    { "name": "windows-static-debug",            "configurePreset": "windows-static",          "configuration": "Debug" },
+    { "name": "windows-static-release",          "configurePreset": "windows-static",          "configuration": "Release" },
+    { "name": "windows-shared-debug",            "configurePreset": "windows-shared",          "configuration": "Debug" },
+    { "name": "windows-shared-release",          "configurePreset": "windows-shared",          "configuration": "Release" },
+    { "name": "windows-shared-portable-release", "configurePreset": "windows-shared-portable", "configuration": "Release" },
+    { "name": "windows-all-debug",               "configurePreset": "windows-all",             "configuration": "Debug" },
+    { "name": "windows-all-release",             "configurePreset": "windows-all",             "configuration": "Release" },
+
+    { "name": "linux-static-debug",              "configurePreset": "linux-static",            "configuration": "Debug" },
+    { "name": "linux-static-release",            "configurePreset": "linux-static",            "configuration": "Release" },
+    { "name": "linux-shared-debug",              "configurePreset": "linux-shared",            "configuration": "Debug" },
+    { "name": "linux-shared-release",            "configurePreset": "linux-shared",            "configuration": "Release" },
+    { "name": "linux-shared-portable-release",   "configurePreset": "linux-shared-portable",   "configuration": "Release" },
+    { "name": "linux-all-debug",                 "configurePreset": "linux-all",               "configuration": "Debug" },
+    { "name": "linux-all-release",               "configurePreset": "linux-all",               "configuration": "Release" }
+  ]
+}

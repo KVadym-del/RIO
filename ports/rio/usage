@@ -1,0 +1,6 @@
+rio provides CMake targets:
+
+  find_package(RIO CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE RIO::RIO)
+
+and pkg-config modules (rio for a dynamic triplet, rio-static for a static one).

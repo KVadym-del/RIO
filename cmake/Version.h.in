@@ -1,0 +1,12 @@
+#ifndef RIO_VERSION_H
+#define RIO_VERSION_H
+
+#define RIO_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define RIO_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define RIO_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define RIO_VERSION_STRING "@PROJECT_VERSION@"
+
+/* (major << 16) | (minor << 8) | patch — compare against rio_version() to detect header/library skew. */
+#define RIO_VERSION ((RIO_VERSION_MAJOR << 16) | (RIO_VERSION_MINOR << 8) | RIO_VERSION_PATCH)
+
+#endif /* RIO_VERSION_H */

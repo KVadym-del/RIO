@@ -1,0 +1,40 @@
+{
+  "name": "rio",
+  "version": "0.1.0",
+  "description": "Rhapsody IO",
+  "license": "Zlib",
+  "supports": "(windows & !uwp) | linux",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "default-features": [
+    {
+      "name": "liburing",
+      "platform": "linux"
+    }
+  ],
+  "features": {
+    "liburing": {
+      "description": "Linux: batched and huge reads through io_uring",
+      "dependencies": [
+        {
+          "name": "liburing",
+          "platform": "linux"
+        }
+      ]
+    },
+    "mimalloc": {
+      "description": "Allocate I/O buffers with mimalloc",
+      "dependencies": [
+        "mimalloc"
+      ]
+    }
+  }
+}

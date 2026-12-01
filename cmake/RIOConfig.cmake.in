@@ -1,0 +1,25 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+if (@RIO_BUILD_STATIC@)
+  if (@RIO_USE_MIMALLOC@)
+    find_dependency(mimalloc CONFIG)
+  endif()
+
+  if (@RIO_HAVE_LIBURING@)
+    set(RIO_LIBURING_STATIC @RIO_LIBURING_STATIC@)
+    include("${CMAKE_CURRENT_LIST_DIR}/RIOLiburing.cmake")
+
+    if (NOT RIO_LIBURING_FOUND)
+      set(RIO_FOUND FALSE)
+      set(RIO_NOT_FOUND_MESSAGE "RIO::Static needs liburing: install liburing-dev / liburing-devel or add liburing to your vcpkg.json")
+      return()
+    endif()
+  endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/RIOTargets.cmake")
+
+# Targets: RIO::RIO (default flavour), RIO::Static, RIO::Shared (whichever were built).
+check_required_components(RIO)

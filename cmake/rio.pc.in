@@ -1,0 +1,11 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: @RIO_PC_NAME@
+Description: @PROJECT_DESCRIPTION@
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir} @RIO_PC_CFLAGS@
+Libs: -L${libdir} -l@RIO_PC_LIB@
+Libs.private:@RIO_PC_PRIVATE_LIBS@
+Requires.private:@RIO_PC_REQUIRES_PRIVATE@

@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          project=$(grep -m1 -E '^\s+VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | awk '{print $2}')
+          manifest=$(jq -r .version vcpkg.json)
+          echo "tag=$tag project=$project vcpkg.json=$manifest"
+          if [ "$tag" != "$project" ] || [ "$tag" != "$manifest" ]; then
+            echo "::error::tag v$tag does not match CMakeLists.txt ($project) / vcpkg.json ($manifest)"
+            exit 1
+          fi
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+  binaries:
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: windows-2022, preset: windows-static,          archive: zip }
+          - { os: windows-2022, preset: windows-shared-portable, archive: zip }
+          - { os: ubuntu-24.04, preset: linux-static,            archive: tar.gz }
+          - { os: ubuntu-24.04, preset: linux-shared-portable,   archive: tar.gz }
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAME: rio-${{ needs.check.outputs.version }}-${{ matrix.preset }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Install toolchain
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14
+      # liburing comes from vcpkg: its static library is built with -fPIC, so it can go into librio.so.
+      - name: Use the runner's vcpkg
+        run: echo "VCPKG_ROOT=$VCPKG_INSTALLATION_ROOT" >> "$GITHUB_ENV"
+      - name: Configure
+        run: |
+          extra=""
+          if [ "$RUNNER_OS" = "Linux" ]; then extra="-DCMAKE_C_COMPILER=gcc-14 -DCMAKE_CXX_COMPILER=g++-14"; fi
+          cmake --preset ${{ matrix.preset }} $extra
+      - name: Build
+        run: cmake --build out/build/${{ matrix.preset }} --config Release
+      - name: Package
+        run: |
+          cmake --install out/build/${{ matrix.preset }} --config Release --prefix "dist/$NAME"
+          cp README.md LICENSE.txt "dist/$NAME/"
+          cd dist
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            cmake -E tar cf "$NAME.zip" --format=zip -- "$NAME"
+          else
+            tar czf "$NAME.tar.gz" "$NAME"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: dist/${{ env.NAME }}.${{ matrix.archive }}
+
+  release:
+    needs: [ check, binaries ]
+    runs-on: ubuntu-24.04
+    outputs:
+      sha512: ${{ steps.source.outputs.sha512 }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      # The same URL vcpkg_from_github downloads, so the hash is the one the port needs.
+      - id: source
+        run: |
+          sha512=$(curl -fsSL "https://github.com/${{ github.repository }}/archive/${GITHUB_REF_NAME}.tar.gz" | sha512sum | cut -d' ' -f1)
+          echo "sha512=$sha512" >> "$GITHUB_OUTPUT"
+          (cd dist && sha256sum * > SHA256SUMS)
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "${{ github.repository }}" \
+            --title "RIO ${{ needs.check.outputs.version }}" \
+            --generate-notes
+
+  registry:
+    needs: [ check, release ]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Point ports/rio at the release
+        run: |
+          cmake -DVERSION=${{ needs.check.outputs.version }} -DREPO=${{ github.repository }} \
+                -DSHA512=${{ needs.release.outputs.sha512 }} -P cmake/UpdatePort.cmake
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "vcpkg: rio ${{ needs.check.outputs.version }}"
+      - name: Register the version
+        run: |
+          "$VCPKG_INSTALLATION_ROOT/vcpkg" x-add-version rio \
+            --x-builtin-ports-root=ports --x-builtin-registry-versions-dir=versions
+          git add versions
+          git commit -m "vcpkg: register rio ${{ needs.check.outputs.version }}"
+      - name: Push
+        run: |
+          git push origin HEAD:main
+          echo "Registry baseline for vcpkg-configuration.json: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
